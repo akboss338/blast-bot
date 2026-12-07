@@ -16,6 +16,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.exceptions import TelegramBadRequest
+from aiohttp import web
 
 logging.basicConfig(
     level=logging.INFO,
@@ -1439,8 +1440,23 @@ async def export_script(cq: CallbackQuery, state: FSMContext):
 async def noop(cq: CallbackQuery, state: FSMContext):
     await cq.answer()
 
+# ================= WEB SERVER (For Render) =================
+async def handle_ping(request):
+    return web.Response(text="Bot is alive!")
+
+async def start_web_server():
+    app = web.Application()
+    app.router.add_get('/', handle_ping)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    port = int(os.environ.get("PORT", 8080))
+    site = web.TCPSite(runner, '0.0.0.0', port)
+    await site.start()
+    log.info(f"🌐 Web server running on port {port}")
+
 # ================= BOOT =================
 async def main():
+    asyncio.create_task(start_web_server())
     bot = Bot(token=BOT_TOKEN)
     dp = Dispatcher(storage=MemoryStorage())
     dp.include_router(R)
